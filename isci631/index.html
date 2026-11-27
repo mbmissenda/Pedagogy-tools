@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Collaboration Companion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f5f1;
+    --surface: #ffffff;
+    --ink: #1f2a2e;
+    --muted: #5a6569;
+    --line: #dcdcd5;
+    --accent: #2f6b5e;
+    --accent-ink: #ffffff;
+    --accent-soft: #e5efeb;
+    --student: #eef2f6;
+    --warn: #8a3b12;
+    --warn-soft: #fbeee5;
+    --focus: #b5651d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151a1b;
+      --surface: #1e2527;
+      --ink: #e7ecea;
+      --muted: #a3b0ad;
+      --line: #344043;
+      --accent: #7cc2ad;
+      --accent-ink: #10201b;
+      --accent-soft: #233631;
+      --student: #263038;
+      --warn: #f2a47a;
+      --warn-soft: #3a2a20;
+      --focus: #f0b37a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 17px/1.6 "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 48px; }
+  header { padding: 32px 0 20px; }
+  h1, h2 { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; line-height: 1.25; }
+  h1 { font-size: 2rem; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--muted); }
+  h2 { font-size: 1.25rem; margin: 0 0 12px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 24px;
+  }
+  .notes { margin: 0 0 20px; padding-left: 1.2em; }
+  .notes li { margin: 6px 0; }
+  label { display: block; font-weight: 600; margin: 0 0 6px; }
+  input[type=password], input[type=text], textarea {
+    width: 100%;
+    font: inherit;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  textarea { resize: vertical; min-height: 96px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+  @media (max-width: 560px) { .modes { grid-template-columns: 1fr; } }
+  .mode {
+    text-align: left;
+    font: inherit;
+    color: var(--ink);
+    background: var(--accent-soft);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    cursor: pointer;
+  }
+  .mode strong { display: block; font-size: 1.05rem; }
+  .mode span { color: var(--muted); font-size: 0.95rem; }
+  .mode:hover { border-color: var(--accent); }
+  .mode:disabled { opacity: 0.6; cursor: wait; }
+  button.primary, button.secondary {
+    font: inherit;
+    font-weight: 600;
+    border-radius: 10px;
+    padding: 9px 16px;
+    cursor: pointer;
+    border: 1px solid var(--accent);
+  }
+  button.primary { background: var(--accent); color: var(--accent-ink); }
+  button.secondary { background: transparent; color: var(--accent); }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  .error {
+    background: var(--warn-soft);
+    color: var(--warn);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin: 14px 0 0;
+  }
+  .hidden { display: none !important; }
+
+  /* Chat */
+  .bar {
+    position: sticky; top: 0; z-index: 2;
+    background: var(--bg);
+    padding: 10px 0;
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+  }
+  .bar .meta { color: var(--muted); font-size: 0.95rem; }
+  .bar .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 560px) {
+    .bar .actions button { padding: 6px 10px; font-size: 0.9rem; }
+  }
+  #log { display: flex; flex-direction: column; gap: 14px; padding: 20px 0; }
+  .msg { border-radius: 14px; padding: 14px 18px; max-width: 92%; }
+  .msg .who { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 4px; }
+  .msg p { margin: 0 0 10px; }
+  .msg p:last-child { margin-bottom: 0; }
+  .msg ul, .msg ol { margin: 0 0 10px; padding-left: 1.3em; }
+  .msg.companion { background: var(--surface); border: 1px solid var(--line); align-self: flex-start; }
+  .msg.student { background: var(--student); align-self: flex-end; }
+  .thinking { color: var(--muted); font-style: italic; }
+  .composer { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .composer .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .hint { color: var(--muted); font-size: 0.9rem; }
+  .done-note { background: var(--accent-soft); border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; }
+  footer { color: var(--muted); font-size: 0.85rem; margin-top: 28px; }
+
+  /* Print / Save as PDF: show only the transcript */
+  .print-only { display: none; }
+  @media print {
+    body { background: #fff; color: #000; font-size: 11pt; }
+    header, .bar, .composer, footer, #start, .done-note { display: none !important; }
+    .print-only { display: block; }
+    .msg { max-width: 100%; border: none !important; background: none !important; padding: 0; margin: 0 0 10pt; }
+    .msg .who { color: #000; }
+    #log { gap: 0; padding: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Collaboration Companion</h1>
+    <p>A reflective coach for your Module 3 team experience</p>
+  </header>
+
+  <!-- Start screen -->
+  <section id="start" class="card" aria-labelledby="start-title">
+    <h2 id="start-title">Before you begin</h2>
+    <ul class="notes">
+      <li>You'll be talking with an <strong>AI</strong>, not your instructor. It's designed to ask questions that help you reflect, one at a time.</li>
+      <li><strong>Nothing is saved.</strong> Your conversation exists only in this browser tab. When you finish, download it to submit in Canvas. If you close the tab first, it's gone.</li>
+      <li>Please <strong>don't use your teammates' names</strong>. "A teammate" or initials work fine.</li>
+      <li>Share only what you're comfortable sharing. You can stop at any time.</li>
+    </ul>
+
+    <label for="passcode">Course passcode (from Canvas)</label>
+    <input id="passcode" type="password" autocomplete="off" spellcheck="false">
+
+    <div class="modes" role="group" aria-label="Choose when you are reflecting">
+      <button class="mode" type="button" data-mode="after">
+        <strong>I've finished my project</strong>
+        <span>Reflect on your team experience for the AI reflection assignment.</span>
+      </button>
+      <button class="mode" type="button" data-mode="during">
+        <strong>I'm in the middle of my project</strong>
+        <span>Think through how things are going or a challenge you're facing now.</span>
+      </button>
+    </div>
+    <p id="start-error" class="error hidden" role="alert"></p>
+  </section>
+
+  <!-- Chat screen -->
+  <section id="chat" class="hidden" aria-label="Conversation">
+    <div class="print-only" id="print-header"></div>
+
+    <div class="bar">
+      <span class="meta" id="counter" aria-live="polite"></span>
+      <div class="actions">
+        <button class="primary" type="button" id="dl-word">Download (Word)</button>
+        <button class="secondary" type="button" id="dl-pdf">Save as PDF</button>
+        <button class="secondary" type="button" id="restart">Start over</button>
+      </div>
+    </div>
+
+    <div id="log" aria-live="polite" aria-relevant="additions"></div>
+
+    <div class="composer">
+      <div id="done-note" class="done-note hidden">
+        You've completed the four exchanges the assignment asks for. Keep going as long as it's useful, then download your conversation and add your 100–200 word reflection.
+      </div>
+      <label for="input">Your response</label>
+      <textarea id="input" placeholder="Take your time. There are no wrong answers here."></textarea>
+      <div class="row">
+        <span class="hint">Press Enter to send. Shift + Enter for a new line.</span>
+        <button class="primary" type="button" id="send">Send</button>
+      </div>
+      <p id="chat-error" class="error hidden" role="alert"></p>
+    </div>
+  </section>
+
+  <footer>
+    Designed by Marybeth Missenda for Introduction to Complementary and Integrative Health, Notre Dame of Maryland University. Adapted from Mollick &amp; Mollick (2023). AI can make mistakes; use your own judgment.
+  </footer>
+</div>
+
+<script>
+/* ===== Settings ===== */
+// Your Cloudflare Worker (the relay) address.
+const RELAY_URL = "https://collaboration-companion.mmissenda.workers.dev";
+// Shown in the downloaded transcript so students can cite the AI they used.
+const MODEL_LABEL = "Claude Sonnet 5.5 (Anthropic)";
+const COURSE = "Introduction to Complementary and Integrative Health";
+const MIN_EXCHANGES = 4;
+/* ==================== */
+
+const DEMO = !RELAY_URL || new URLSearchParams(location.search).has("demo");
+
+const state = {
+  passcode: "",
+  mode: null,
+  messages: [],      // [{role: "user"|"assistant", content}]
+  started: null,
+  busy: false,
+  savedAt: 0,        // messages.length when last downloaded
+  modelUsed: MODEL_LABEL,
+};
+
+const $ = (id) => document.getElementById(id);
+const MODE_LABEL = { after: "After the project (reflection)", during: "During the project" };
+
+/* ---------- Start ---------- */
+document.querySelectorAll(".mode").forEach((btn) =>
+  btn.addEventListener("click", () => start(btn.dataset.mode))
+);
+$("passcode").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") e.preventDefault();
+});
+
+async function start(mode) {
+  const pass = $("passcode").value.trim();
+  hide($("start-error"));
+  if (!pass && !DEMO) return showError($("start-error"), "Please enter the course passcode from Canvas.");
+  state.passcode = pass;
+  state.mode = mode;
+  state.started = new Date();
+  state.messages = [{ role: "user", content: "Hello" }];
+  setModeButtons(true);
+  try {
+    const reply = await ask();
+    state.messages.push({ role: "assistant", content: reply });
+    hide($("start"));
+    show($("chat"));
+    renderAll();
+    $("input").focus();
+  } catch (err) {
+    state.messages = [];
+    showError($("start-error"), err.message);
+  } finally {
+    setModeButtons(false);
+  }
+}
+
+function setModeButtons(disabled) {
+  document.querySelectorAll(".mode").forEach((b) => (b.disabled = disabled));
+}
+
+/* ---------- Send ---------- */
+$("send").addEventListener("click", send);
+$("input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    send();
+  }
+});
+
+async function send() {
+  const text = $("input").value.trim();
+  if (!text || state.busy) return;
+  hide($("chat-error"));
+  state.messages.push({ role: "user", content: text });
+  $("input").value = "";
+  renderAll();
+  const thinking = addThinking();
+  setBusy(true);
+  try {
+    const reply = await ask();
+    state.messages.push({ role: "assistant", content: reply });
+  } catch (err) {
+    // Put the student's words back so nothing is lost.
+    const lost = state.messages.pop();
+    $("input").value = lost.content;
+    showError($("chat-error"), err.message);
+  } finally {
+    thinking.remove();
+    setBusy(false);
+    renderAll();
+    $("input").focus();
+  }
+}
+
+function setBusy(b) {
+  state.busy = b;
+  $("send").disabled = b;
+  $("input").disabled = b;
+}
+
+async function ask() {
+  if (DEMO) return demoReply();
+  let res;
+  try {
+    res = await fetch(RELAY_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ passcode: state.passcode, mode: state.mode, messages: state.messages }),
+    });
+  } catch {
+    throw new Error("The Companion couldn't be reached. Check your internet connection and try again.");
+  }
+  let data = {};
+  try { data = await res.json(); } catch {}
+  if (!res.ok || !data.reply) {
+    throw new Error(data.error || "Something went wrong. Please try again.");
+  }
+  return data.reply;
+}
+
+/* ---------- Rendering ---------- */
+function exchanges() {
+  // Student replies after the opening greeting.
+  return Math.max(0, state.messages.filter((m) => m.role === "user").length - 1);
+}
+
+function renderAll() {
+  const log = $("log");
+  log.innerHTML = "";
+  state.messages.forEach((m) => log.appendChild(bubble(m)));
+  const n = exchanges();
+  $("counter").textContent =
+    state.mode === "after"
+      ? `Exchanges: ${n} of ${MIN_EXCHANGES} minimum` + (n >= MIN_EXCHANGES ? " ✓" : "")
+      : `Exchanges: ${n}`;
+  $("done-note").classList.toggle("hidden", !(state.mode === "after" && n >= MIN_EXCHANGES));
+  $("print-header").innerHTML = headerHTML();
+  const last = log.lastElementChild;
+  if (last) last.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function bubble(m) {
+  const div = document.createElement("div");
+  div.className = "msg " + (m.role === "user" ? "student" : "companion");
+  const who = document.createElement("div");
+  who.className = "who";
+  who.textContent = m.role === "user" ? "You" : "Collaboration Companion";
+  div.appendChild(who);
+  const body = document.createElement("div");
+  body.innerHTML = toHTML(m.content);
+  div.appendChild(body);
+  return div;
+}
+
+function addThinking() {
+  const div = document.createElement("div");
+  div.className = "msg companion thinking";
+  div.textContent = "Collaboration Companion is thinking…";
+  $("log").appendChild(div);
+  div.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  return div;
+}
+
+function esc(s) {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// Minimal, safe formatting: paragraphs, bullet/numbered lists, **bold**, *italics*.
+function toHTML(text) {
+  const inline = (s) =>
+    esc(s)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
+  return text
+    .trim()
+    .split(/\n{2,}/)
+    .map((block) => {
+      const lines = block.split("\n");
+      if (lines.every((l) => /^\s*[-•*]\s+/.test(l))) {
+        return "<ul>" + lines.map((l) => "<li>" + inline(l.replace(/^\s*[-•*]\s+/, "")) + "</li>").join("") + "</ul>";
+      }
+      if (lines.every((l) => /^\s*\d+[.)]\s+/.test(l))) {
+        return "<ol>" + lines.map((l) => "<li>" + inline(l.replace(/^\s*\d+[.)]\s+/, "")) + "</li>").join("") + "</ol>";
+      }
+      return "<p>" + lines.map(inline).join("<br>") + "</p>";
+    })
+    .join("");
+}
+
+function dateStr(d) {
+  return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+}
+
+function headerHTML() {
+  if (!state.started) return "";
+  return `<h1>Collaboration Companion Conversation</h1>
+    <p>${esc(COURSE)}<br>Date: ${dateStr(state.started)}<br>Mode: ${esc(MODE_LABEL[state.mode] || "")}<br>
+    AI model: ${esc(state.modelUsed)}, accessed through Collaboration Companion (designed by Marybeth Missenda)<br>
+    Student exchanges: ${exchanges()}</p><hr>`;
+}
+
+/* ---------- Downloads ---------- */
+$("dl-pdf").addEventListener("click", () => {
+  state.savedAt = state.messages.length;
+  window.print();
+});
+
+$("dl-word").addEventListener("click", async () => {
+  const btn = $("dl-word");
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.textContent = "Preparing…";
+  try {
+    await loadDocx();
+    const blob = await buildDocx();
+    const stamp = state.started.toISOString().slice(0, 10);
+    triggerDownload(blob, `Collaboration-Companion-${stamp}.docx`);
+    state.savedAt = state.messages.length;
+  } catch (e) {
+    showError($("chat-error"), "The Word download didn't work. Please use \"Save as PDF\" instead.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+});
+
+function loadDocx() {
+  if (window.docx) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/docx@9.14.0/dist/index.iife.js";
+    s.onload = resolve;
+    s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+
+function runsFrom(text, base = {}) {
+  const { TextRun } = window.docx;
+  const runs = [];
+  const re = /\*\*(.+?)\*\*/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) runs.push(new TextRun({ text: text.slice(last, m.index), ...base }));
+    runs.push(new TextRun({ text: m[1], bold: true, ...base }));
+    last = re.lastIndex;
+  }
+  if (last < text.length) runs.push(new TextRun({ text: text.slice(last), ...base }));
+  return runs;
+}
+
+async function buildDocx() {
+  const { Document, Packer, Paragraph, TextRun, HeadingLevel } = window.docx;
+  const children = [
+    new Paragraph({ text: "Collaboration Companion Conversation", heading: HeadingLevel.HEADING_1 }),
+    new Paragraph({ children: [new TextRun(COURSE)] }),
+    new Paragraph({ children: [new TextRun(`Date: ${dateStr(state.started)}`)] }),
+    new Paragraph({ children: [new TextRun(`Mode: ${MODE_LABEL[state.mode] || ""}`)] }),
+    new Paragraph({ children: [new TextRun(`AI model: ${state.modelUsed}, accessed through Collaboration Companion (designed by Marybeth Missenda)`)] }),
+    new Paragraph({ children: [new TextRun(`Student exchanges: ${exchanges()}`)], spacing: { after: 240 } }),
+    new Paragraph({ text: "Conversation", heading: HeadingLevel.HEADING_2 }),
+  ];
+  state.messages.forEach((m) => {
+    children.push(
+      new Paragraph({
+        children: [new TextRun({ text: m.role === "user" ? "You" : "Collaboration Companion", bold: true })],
+        spacing: { before: 200 },
+      })
+    );
+    m.content.trim().split(/\n+/).forEach((line) => {
+      const bullet = /^\s*[-•*]\s+/.test(line);
+      const clean = line.replace(/^\s*[-•*]\s+/, "");
+      children.push(
+        new Paragraph({
+          children: runsFrom(clean.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1$2")),
+          bullet: bullet ? { level: 0 } : undefined,
+          spacing: { after: 80 },
+        })
+      );
+    });
+  });
+  if (state.mode === "after") {
+    children.push(
+      new Paragraph({ text: "My Reflection (100–200 words)", heading: HeadingLevel.HEADING_2, spacing: { before: 400 } }),
+      new Paragraph({
+        children: [new TextRun({ text: "Write your reflection on this exchange and any insights you gained here.", italics: true })],
+      }),
+      new Paragraph({ text: "" })
+    );
+  }
+  const doc = new Document({
+    creator: "Collaboration Companion",
+    title: "Collaboration Companion Conversation",
+    styles: { default: { document: { run: { font: "Calibri", size: 22 } } } },
+    sections: [{ children }],
+  });
+  return Packer.toBlob(doc);
+}
+
+function triggerDownload(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/* ---------- Start over / leaving ---------- */
+$("restart").addEventListener("click", () => {
+  const unsaved = state.messages.length > state.savedAt;
+  if (unsaved && !confirm("Start over? Your current conversation will be erased. Download it first if you want to keep it.")) return;
+  state.messages = [];
+  state.savedAt = 0;
+  state.mode = null;
+  $("log").innerHTML = "";
+  hide($("chat"));
+  hide($("chat-error"));
+  show($("start"));
+});
+
+window.addEventListener("beforeunload", (e) => {
+  if (state.messages.length > 2 && state.messages.length > state.savedAt) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+
+/* ---------- Helpers ---------- */
+function show(el) { el.classList.remove("hidden"); }
+function hide(el) { el.classList.add("hidden"); }
+function showError(el, msg) { el.textContent = msg; show(el); }
+
+/* ---------- Demo mode (no relay connected yet, or ?demo in the address) ---------- */
+const DEMO_LINES = {
+  after: [
+    "Welcome, and thank you for taking time to reflect. I'm Collaboration Companion, an AI coach here to help you think back on your Module 3 team project. Please avoid using your teammates' real names; \"a teammate\" works fine.\n\nTo begin: what is one challenge your team overcame, and one that was harder to resolve?",
+  ],
+  during: [
+    "Welcome. I'm Collaboration Companion, an AI coach here to help you think through how your team project is going. Please avoid using your teammates' real names.\n\nHow is your team's collaboration going so far, and what's on your mind right now?",
+  ],
+};
+async function demoReply() {
+  await new Promise((r) => setTimeout(r, 600));
+  if (state.messages.length === 1) return DEMO_LINES[state.mode][0];
+  return "(Demo mode: the page isn't connected to the AI yet, so this is a placeholder reply.)\n\nYou mentioned **something specific** there. What do you think led to it?";
+}
+if (DEMO) {
+  const note = document.createElement("p");
+  note.className = "error";
+  note.textContent = "Demo mode: not connected to the AI yet. Replies are placeholders.";
+  $("start").prepend(note);
+}
+</script>
+</body>
+</html>
